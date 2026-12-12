@@ -134,3 +134,89 @@ def cerceve_ciz(r, kutu, merkez, renk=(1.0, 1.0, 0.0)):
     sonuc[max(s - 6, 0):min(s + 7, boy), k] = renk   # artının dikey kolu
     sonuc[s, max(k - 6, 0):min(k + 7, en)] = renk    # yatay kolu
     return sonuc
+
+
+# ---------------------------------------------------------------------------
+# KONVOLÜSYON
+# Küçük bir sayı tablosunu (çekirdek, ör. 3x3) resmin her pikselinin üstüne
+# koyup, altındaki piksellerle çarpıp toplarız. Sonuç o pikselin yeni değeri.
+# Çekirdek ne olursa sonuç da o olur:
+#   - hepsi 1/9 olan 3x3 çekirdek: komşuların ortalaması -> bulanıklaştırma
+#   - bir yanı eksi, öbür yanı artı çekirdek: komşular arasındaki fark -> kenar
+# Yapay zekâda resim tanıyan ağlar (CNN) da bunu yapar. Tek farkları,
+# çekirdeklerdeki sayıları elle seçmek yerine eğitimle öğrenmeleri.
+# ---------------------------------------------------------------------------
+
+def konvolusyon(gri, cekirdek):
+    """Gri resmi çekirdekle konvolüsyona sokar. Çıktı girdiyle aynı boyuttadır.
+
+    Kenardaki piksellerin dışarıda komşusu yok. Resmi kenar pikselleri
+    tekrarlanarak genişletiyoruz (np.pad, mode="edge"). Sıfırla doldursaydık
+    resmin çevresinde sahte bir siyah çerçeve olur ve kenar bulma orada
+    olmayan bir kenar görürdü.
+    """
+    # Matematikteki gerçek konvolüsyonda çekirdek ters çevrilir. (Çevirmeseydik
+    # buna "korelasyon" denirdi. Simetrik çekirdeklerde fark yok.)
+    k = cekirdek[::-1, ::-1]
+    kb, ke = k.shape
+    genis = np.pad(gri, ((kb // 2, kb // 2), (ke // 2, ke // 2)), mode="edge")
+    boy, en = gri.shape
+
+    # Döngüyü pikseller üzerinde değil (360.000 tur), çekirdeğin hücreleri
+    # üzerinde kuruyoruz (3x3 için 9 tur). Her turda bütün resmi o hücrenin
+    # katsayısıyla çarpılmış ve bir miktar kaydırılmış haliyle topluyoruz.
+    sonuc = np.zeros((boy, en))
+    for i in range(kb):
+        for j in range(ke):
+            sonuc += k[i, j] * genis[i:i + boy, j:j + en]
+    return sonuc
+
+
+def _kanal_kanal(r, islem):
+    """Renkli resimde işlemi her kanala (R, G, B) ayrı uygular."""
+    if r.ndim == 2:
+        return islem(r)
+    return np.stack([islem(r[..., c]) for c in range(r.shape[-1])], axis=-1)
+
+
+def bulaniklastir(r, boyut):
+    """Her pikseli, çevresindeki boyut x boyut karelik bölgenin ortalaması yapar.
+
+    Büyük boyut = daha bulanık. Gürültüyü (rastgele parazit) azaltır, ama
+    ayrıntıyı da siler.
+    """
+    boyut = int(round(boyut))
+    if boyut % 2 == 0:
+        boyut += 1  # tek sayı olsun ki çekirdeğin tam bir ortası olsun
+    # HIZ HİLESİ: kutu çekirdeği "ayrılabilir". boyut x boyut'luk ortalama,
+    # önce yatayda (1 x boyut) sonra dikeyde (boyut x 1) ortalama almakla
+    # birebir aynıdır. 21x21 için tur sayısı 441'den 21 + 21 = 42'ye iner.
+    yatay = np.ones((1, boyut)) / boyut
+    dikey = np.ones((boyut, 1)) / boyut
+    return np.clip(_kanal_kanal(r, lambda kanal: konvolusyon(konvolusyon(kanal, yatay), dikey)),
+                   0.0, 1.0)
+
+
+# Sobel çekirdekleri: soldan sağa (x) ve yukarıdan aşağı (y) parlaklık farkı.
+# Ortadaki satıra/sütuna 2 ağırlık verilir, böylece hem fark alınır hem de
+# hafifçe yumuşatılır (gürültüye karşı).
+SOBEL_X = np.array([[-1.0, 0.0, 1.0],
+                    [-2.0, 0.0, 2.0],
+                    [-1.0, 0.0, 1.0]])
+SOBEL_Y = SOBEL_X.T
+
+
+def kenar_bul(r, on_bulaniklik=1):
+    """Parlaklığın hızlı değiştiği yerleri (kenarları) beyaz gösterir.
+
+    gx: yatay değişim, gy: dikey değişim. Toplam değişim, Pisagor teoremiyle
+    sqrt(gx² + gy²) olur. Siyahtan beyaza keskin bir geçişte Sobel en fazla
+    4 çıkar. 4'e bölüp 0-1 arasına getiriyoruz.
+    Önce biraz bulanıklaştırmak, fotoğraftaki gürültünün kenar sanılmasını önler.
+    """
+    gri = gri_ton(r) if r.ndim == 3 else r
+    if on_bulaniklik > 1:
+        gri = bulaniklastir(gri, on_bulaniklik)
+    gx = konvolusyon(gri, SOBEL_X)
+    gy = konvolusyon(gri, SOBEL_Y)
+    return np.clip(np.hypot(gx, gy) / 4.0, 0.0, 1.0)

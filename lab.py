@@ -45,6 +45,12 @@ ISLEMLER = {
     "Renk bul": (renk_bul_goster, [("ton", "Ton (derece): 0 kırmızı, 60 sarı, 120 yeşil, 240 mavi",
                                     0, 359, 1, 0),
                                    ("tolerans", "Tolerans (derece)", 1, 60, 1, 20)]),
+    "Bulanıklaştır": (islemler.bulaniklastir, [("boyut", "Çekirdek boyutu (boyut × boyut)", 1, 21, 2, 5)]),
+    # kenar_bul sadece siyahtan beyaza keskin geçişte 1 verir. Fotoğraflardaki
+    # yumuşak kenarlar soluk kalır. "Güç" sadece gösterimi parlatır.
+    "Kenar bul": (lambda r, on_bulaniklik, guc: np.clip(islemler.kenar_bul(r, on_bulaniklik) * guc, 0, 1),
+                  [("on_bulaniklik", "Önce bulanıklaştır (1 = hayır)", 1, 9, 2, 3),
+                   ("guc", "Güçlendir (gösterim)", 1, 10, 0.5, 4)]),
 }
 
 # Bazı işlemler resmin yanında bir de yazı gösterir
@@ -59,6 +65,10 @@ ACIKLAMALAR = {
     "Renk bul": "Renk, RGB yerine HSV ile tarif edilir: ton (renk çemberinde açı), doygunluk, parlaklık. "
                 "Tonu aranana yakın, yeterince doygun ve parlak pikseller bulunur. Sarı çerçeve onları kapsar, "
                 "artı işareti merkezleri. Robotlar topu böyle takip eder.",
+    "Bulanıklaştır": "Konvolüsyon: her piksel, çevresindeki boyut×boyut karenin ortalaması olur. "
+                     "Çekirdek büyüdükçe daha bulanık. Gürültüyü azaltır, ayrıntıyı da siler.",
+    "Kenar bul": "Sobel çekirdekleri komşu pikseller arasındaki farkı ölçer: fark büyükse kenar (beyaz). "
+                 "Resim tanıyan yapay zekâ ağları (CNN) da ilk katmanlarında böyle çekirdekler öğrenir.",
 }
 
 

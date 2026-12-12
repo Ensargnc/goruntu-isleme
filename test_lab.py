@@ -25,6 +25,15 @@ class TestUygula(unittest.TestCase):
         self.assertIn("bulunamadı", mesaj("Renk bul", ornek_resim(), {"ton": 300, "tolerans": 20}))
         self.assertEqual(mesaj("Gri ton", ornek_resim(), {}), "")
 
+    def test_kenar_guclendirme(self):
+        # Fotoğraflardaki yumuşak kenarlar soluk kalır; "güç" onları görünür yapar
+        resim = ornek_resim(100, 150)
+        zayif = uygula("Kenar bul", resim, {"on_bulaniklik": 1, "guc": 1})
+        guclu = uygula("Kenar bul", resim, {"on_bulaniklik": 1, "guc": 3})
+        soluk = (zayif > 0) & (zayif < 0.3)
+        np.testing.assert_allclose(guclu[soluk], 3 * zayif[soluk])
+        self.assertLessEqual(guclu.max(), 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
