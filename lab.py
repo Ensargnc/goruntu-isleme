@@ -4,11 +4,33 @@
 """
 import sys
 
+import numpy as np
+
 import islemler
 from ornek import ornek_resim
 from resim_io import diziden_resme, kaydet, yukle
 
 GOSTERIM = 420  # her resim ekranda en fazla 420x420 gösterilir
+
+
+def renk_bul_goster(r, ton, tolerans):
+    """Aranan renkteki pikselleri olduğu gibi bırakır, diğerlerini soluklaştırır
+    ve bulunan nesnenin çevresine çerçeve çizer."""
+    maske = islemler.renk_maskesi(r, ton, tolerans)
+    soluk = 0.25 * r + 0.15  # bulunmayan yerler: karartılmış ve grileştirilmiş
+    sonuc = np.where(maske[..., None], r, soluk)
+    nesne = islemler.nesne_bul(maske)
+    if nesne is not None:
+        sonuc = islemler.cerceve_ciz(sonuc, nesne["kutu"], nesne["merkez"])
+    return sonuc
+
+
+def renk_bul_mesaji(r, ton, tolerans):
+    nesne = islemler.nesne_bul(islemler.renk_maskesi(r, ton, tolerans))
+    if nesne is None:
+        return "Bu renk bulunamadı."
+    satir, sutun = nesne["merkez"]
+    return f"Merkez: (x={sutun:.0f}, y={satir:.0f})   alan: {nesne['alan']} piksel"
 
 # İşlem tablosu: ad -> (fonksiyon, kaydırıcılar)
 # Her kaydırıcı: (ayar_adi, etiket, en_az, en_cok, adim, varsayilan)
@@ -20,7 +42,13 @@ ISLEMLER = {
     "Kontrast": (islemler.kontrast, [("kat", "Kontrast katı", 0, 3, 0.05, 1.5)]),
     "Eşikleme": (lambda r, esik: islemler.esikle(islemler.gri_ton(r), esik),
                  [("esik", "Eşik", 0, 1, 0.01, 0.5)]),
+    "Renk bul": (renk_bul_goster, [("ton", "Ton (derece): 0 kırmızı, 60 sarı, 120 yeşil, 240 mavi",
+                                    0, 359, 1, 0),
+                                   ("tolerans", "Tolerans (derece)", 1, 60, 1, 20)]),
 }
+
+# Bazı işlemler resmin yanında bir de yazı gösterir
+MESAJLAR = {"Renk bul": renk_bul_mesaji}
 
 ACIKLAMALAR = {
     "Orijinal": "Resim, her pikseli için 3 sayıdan (kırmızı, yeşil, mavi) oluşan bir tablodur.",
@@ -28,6 +56,9 @@ ACIKLAMALAR = {
     "Parlaklık": "Her sayıya aynı miktar eklenir. 1'i aşan değerler 1'de kalır: açık yerler 'patlar'.",
     "Kontrast": "Değerler orta griden (0.5) uzaklaştırılır: (değer − 0.5) · kat + 0.5",
     "Eşikleme": "Gri değer eşikten büyükse beyaz, değilse siyah. Robot sensörleri de böyle karar verir.",
+    "Renk bul": "Renk, RGB yerine HSV ile tarif edilir: ton (renk çemberinde açı), doygunluk, parlaklık. "
+                "Tonu aranana yakın, yeterince doygun ve parlak pikseller bulunur. Sarı çerçeve onları kapsar, "
+                "artı işareti merkezleri. Robotlar topu böyle takip eder.",
 }
 
 
@@ -35,6 +66,11 @@ def uygula(ad, resim, ayarlar):
     """`ad` işlemini resme verilen ayarlarla uygular."""
     fonksiyon, _ = ISLEMLER[ad]
     return fonksiyon(resim, **ayarlar)
+
+
+def mesaj(ad, resim, ayarlar):
+    """İşlemin resmin altında göstereceği yazı (yoksa boş)."""
+    return MESAJLAR[ad](resim, **ayarlar) if ad in MESAJLAR else ""
 
 
 class LabPenceresi:
@@ -121,7 +157,7 @@ class LabPenceresi:
         self.bekleyen = None
         ad = self.secili.get()
         self.sonuc = uygula(ad, self.resim, self.ayarlar())
-        self.mesaj.config(text="")
+        self.mesaj.config(text=mesaj(ad, self.resim, self.ayarlar()))
         self._goster(self.sol, self.resim)
         self._goster(self.sag, self.sonuc)
 

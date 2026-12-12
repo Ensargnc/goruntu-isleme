@@ -18,6 +18,13 @@ class TestUygula(unittest.TestCase):
                 self.assertEqual(sonuc.shape[:2], (100, 150))
                 self.assertTrue(sonuc.min() >= 0.0 and sonuc.max() <= 1.0)
 
+    def test_renk_bul_mesaji(self):
+        from lab import mesaj
+
+        self.assertIn("Merkez", mesaj("Renk bul", ornek_resim(), {"ton": 0, "tolerans": 20}))
+        self.assertIn("bulunamadı", mesaj("Renk bul", ornek_resim(), {"ton": 300, "tolerans": 20}))
+        self.assertEqual(mesaj("Gri ton", ornek_resim(), {}), "")
+
 
 if __name__ == "__main__":
     unittest.main()
