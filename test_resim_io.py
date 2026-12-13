@@ -32,6 +32,15 @@ class TestResimIO(unittest.TestCase):
         self.assertAlmostEqual(yukle(self.yol("gri.png"))[0, 0, 1], 128 / 255)
         self.assertEqual(yukle(self.yol("buyuk.png")).shape, (300, 600, 3))
 
+    def test_yukle_16_bit_gri(self):
+        # 16 bitlik gri PNG'de değerler 0-65535 arasıdır. Yarı parlak bir resim
+        # yarı parlak açılmalı, bembeyaz değil.
+        dizi = np.full((20, 30), 32768, dtype=np.uint16)
+        Image.fromarray(dizi).save(self.yol("gri16.png"))
+        r = yukle(self.yol("gri16.png"))
+        self.assertEqual(r.shape, (20, 30, 3))
+        self.assertAlmostEqual(r[0, 0, 0], 0.5, delta=0.01)
+
     def test_yukle_exif_yonu(self):
         # Telefonlar fotoğrafı yan yatık kaydedip "6 = 90° döndür" etiketi koyar
         resim = Image.new("RGB", (20, 40), (0, 255, 0))

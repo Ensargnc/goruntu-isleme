@@ -15,8 +15,8 @@ def gri_ton(r):
     """Renkli resmi griye çevirir: her pikselin R, G, B değerlerinin ağırlıklı ortalaması.
 
     Neden eşit ağırlık değil? İnsan gözü yeşile çok, maviye az duyarlıdır.
-    Aynı parlaklıktaki yeşil bize kırmızıdan, kırmızı da maviden daha parlak
-    görünür. Bu ağırlıklar (televizyon standardından gelir) bunu taklit eder.
+    Sayısal değeri aynı olan (ör. üçü de 1.0) yeşil bize kırmızıdan, kırmızı
+    da maviden daha parlak görünür. Bu ağırlıklar (televizyon standardından gelir) bunu taklit eder.
     """
     return 0.299 * r[..., 0] + 0.587 * r[..., 1] + 0.114 * r[..., 2]
 
@@ -210,8 +210,9 @@ def kenar_bul(r, on_bulaniklik=1):
     """Parlaklığın hızlı değiştiği yerleri (kenarları) beyaz gösterir.
 
     gx: yatay değişim, gy: dikey değişim. Toplam değişim, Pisagor teoremiyle
-    sqrt(gx² + gy²) olur. Siyahtan beyaza keskin bir geçişte Sobel en fazla
-    4 çıkar. 4'e bölüp 0-1 arasına getiriyoruz.
+    sqrt(gx² + gy²) olur. Siyahtan beyaza düz (yatay ya da dikey) keskin bir
+    sınırda bu değer 4 çıkar. 4'e bölüp 0-1 arasına getiriyoruz. Çapraz
+    sınırlarda biraz daha büyük çıkabilir (4.5 civarı), onu 1'de kırpıyoruz.
     Önce biraz bulanıklaştırmak, fotoğraftaki gürültünün kenar sanılmasını önler.
     """
     gri = gri_ton(r) if r.ndim == 3 else r
