@@ -36,7 +36,7 @@ kutu olarak kullanılmaz.
 - **B) OpenCV + web kamerası:** hızlı ve etkileyici ama içi görünmez. A'dan sonra karşılaştırma için iyi bir devam.
 
 ## Kararlar (Claude'un önerisi, düzeltilebilir)
-- **Konum:** `C:\Users\emrec\OneDrive\Desktop\codeproje\goruntu-isleme\`, git ile.
+- **Konum:** `goruntu-isleme/`, git ile.
 - **Kurulacak tek kütüphane:** Pillow (`pip install pillow`).
 - **Resim gösterimi:** her resim, 0-1 arası değerlerden oluşan `(boy, en, 3)`
   boyutunda bir NumPy dizisidir. Gri resim `(boy, en)` boyutundadır.

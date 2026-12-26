@@ -11,7 +11,7 @@
 **Tasarım belgesi:** `TASARIM.md`
 
 ## Genel Kurallar
-- Klasör `C:\Users\emrec\OneDrive\Desktop\codeproje\goruntu-isleme\`. Git kullanılır, kimlik önceki projelerdeki gibidir.
+- Klasör `goruntu-isleme/`. Git kullanılır, kimlik önceki projelerdeki gibidir.
 - Resim, değerleri 0-1 arası olan float64 `(boy, en, 3)` dizisidir. Gri resim `(boy, en)` boyutundadır. Her işlem girdisini değiştirmez, yeni bir dizi döner.
 - Pillow'un filtreleri, SciPy ve OpenCV kullanılmaz.
 - Türkçe adlar ve öğretici yorumlar kullanılır. Dosyalar yazıldıkça `code -r` ile açılır.
